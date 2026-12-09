@@ -1,4 +1,4 @@
-# Smart Pantry
+# Smart Pantry(Shared Shelf)
 
 Smart Pantry is a multi-user household inventory management application developed as a Software Engineering capstone project at Rochester Institute of Technology.
 
@@ -226,6 +226,73 @@ http://localhost:3000
 
 Using `localhost` is recommended when testing camera-based barcode scanning because browser camera access requires a secure context.
 
+## Initial User and Household Setup
+
+After starting the backend and frontend, open the FastAPI documentation at:
+
+http://127.0.0.1:8000/docs
+
+### Create a User
+
+Use the `POST /users` endpoint to create a development user.
+
+Example request body:
+
+```json
+{
+  "name": "Jahnavi Kaja",
+  "email": "jahnavi@example.com",
+  "password": "TestPassword123"
+}
+```
+
+These credentials are intended only for local development and testing. Do not use them in production.
+
+### Login
+
+Use the `POST /auth/login` endpoint with the following request body:
+
+```json
+{
+  "email": "jahnavi@example.com",
+  "password": "TestPassword123"
+}
+```
+
+Copy the access token returned by the API and use the Authorize option in the FastAPI documentation to authenticate protected requests.
+
+### Create a Household
+
+Use the `POST /households` endpoint with the following request body:
+
+```json
+{
+  "name": "Test Household"
+}
+```
+
+### Add Household Members
+
+Create another user using the `POST /users` endpoint.
+
+Use the `POST /households/{household_id}/members` endpoint to add the user to the household.
+
+Example request body:
+
+```json
+{
+  "user_id": 2
+}
+```
+
+Replace the household ID and user ID with the actual IDs returned by the API.
+
+### Access the Application
+
+Open http://localhost:3000 and log in using the development user credentials created above.
+
+The authenticated user can access their household inventory and manage pantry items through the frontend.
+
 ## Authentication
 
 Smart Pantry uses JWT-based authentication.
@@ -325,6 +392,21 @@ The test suite currently covers:
 - Household membership
 - Product endpoints
 - Barcode validation and lookup
+
+### Test Data Prerequisites
+
+The automated backend tests use an existing local development database and require the following test data:
+
+- The development user described in the Initial User and Household Setup section.
+- An existing household with ID `1`, accessible to the development user and containing an owner.
+- At least one active inventory item in the household.
+- An existing product with the barcode `3017624010701` (Nutella) in the local product database.
+
+The product can be added using the barcode import functionality before running the tests.
+
+The current test suite depends on predefined development data and does not automatically initialize an isolated test database. If different household IDs or development credentials are used, update the corresponding test constants.
+
+Run the tests against a local development database rather than a production database.
 
 Run all backend tests from the `backend` directory:
 
@@ -466,21 +548,39 @@ backend/experiments/results/locking_comparison_results.csv
 
 ## Running the Concurrency Experiments
 
-For the API-level concurrency experiment, first make sure the FastAPI backend is running.
+## Running the Concurrency Experiments
 
-Then, from the project root:
+Before running the experiments, create the development user described in the Initial User and Household Setup section, configure PostgreSQL, and activate the Python virtual environment.
+
+Run the experiments against a local development database.
+
+### 1. API Concurrency Experiment
+
+Make sure the FastAPI backend is running.
+
+From the project root, run:
 
 ```powershell
 python backend\experiments\concurrency_experiment.py
 ```
 
-To run the controlled row-locking comparison:
+The experiment authenticates the existing development user and automatically creates or reuses the additional test user, experiment household, household membership and product required for execution.
+
+### 2. Controlled Row-Locking Comparison
+
+Run the API concurrency experiment before running the controlled row-locking comparison, because the second experiment requires the household and product created by the first experiment.
+
+From the project root, run:
 
 ```powershell
 python backend\experiments\locking_comparison.py
 ```
 
-The experiments create temporary inventory data for testing and clean up their temporary inventory items after execution.
+The controlled experiment applies a 50-millisecond delay between reading and updating the inventory quantity in both experimental conditions.
+
+Both experiments create temporary inventory items and attempt to clean them up after execution.
+
+Rerunning either experiment overwrites its corresponding results CSV file. Preserve a copy of the original results if needed for comparison.
 
 ## Production Build Check
 
@@ -506,16 +606,20 @@ This verifies that the Next.js application compiles successfully and passes its 
 
 Possible future improvements include:
 
-- Deployment to a production environment
+- AI-powered recipe recommendations based on available ingredients and upcoming expiration dates
+- Frontend user registration
+- Household member invitations and role-based member management
+- Evaluation of alternative concurrency control mechanisms
 - Additional frontend automated testing
 - Additional concurrency workloads
 - Testing with larger numbers of simultaneous users
 - Performance testing on distributed infrastructure
+- Deployment to a production environment
 - Notifications for expiring products
 - Notifications for low-stock products
-- Improved household invitation workflows
 - Additional product information from barcode services
 - Pantry usage analytics
+
 
 ## Author
 
